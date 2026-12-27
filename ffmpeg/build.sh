@@ -137,7 +137,7 @@ b_vpl() {
   fetch vpl $VPL; mkdir -p "$SRC/vpl/b"; cd "$SRC/vpl/b"
   cmake .. "${CM[@]}" -DBUILD_TOOLS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_TESTS=OFF -DINSTALL_EXAMPLES=OFF -DINSTALL_DEV=ON
   make -j$JOBS; make install
-  echo "Libs.private: -lstdc++ -lole32 -luuid -lgdi32 -ladvapi32" >> "$PREFIX/lib/pkgconfig/vpl.pc"
+  sed -i 's/^Libs.private:.*/Libs.private: -lstdc++ -ladvapi32/' "$PREFIX/lib/pkgconfig/vpl.pc"
   cat "$PREFIX/lib/pkgconfig/vpl.pc"
 }
 # Linux: VAAPI (Intel/AMD). Small stubs load libva/libdrm on first use, so FFmpeg
