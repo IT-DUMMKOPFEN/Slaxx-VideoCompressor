@@ -1,0 +1,37 @@
+Slaxx-VideoCompressor – Linux (normale App)            Done by IT-DUMMKOPFEN
+===========================================================================
+
+DEUTSCH
+-------
+Installieren (ohne Root-Rechte):
+
+    tar xzf Slaxx-VideoCompressor-*-Linux-x86_64.tar.gz
+    cd Slaxx-VideoCompressor
+    ./install.sh
+
+Die App liegt dann in ~/IT-Dummkopfen/Slaxx-VideoCompressor und steht im
+Startmenü. Ohne Installation starten: ./slaxx-videocompressor
+FFmpeg ist enthalten und muss nicht installiert werden.
+
+Benötigt: libwebkit2gtk-4.1-0 (bei Linux Mint 21/22 und Ubuntu 22.04+ meist
+vorhanden). Fehlt es, zeigt install.sh den passenden apt-Befehl an.
+
+Entfernen:  ~/IT-Dummkopfen/Slaxx-VideoCompressor/install.sh --remove
+
+
+ENGLISH
+-------
+Install (no root needed):
+
+    tar xzf Slaxx-VideoCompressor-*-Linux-x86_64.tar.gz
+    cd Slaxx-VideoCompressor
+    ./install.sh
+
+The app then lives in ~/IT-Dummkopfen/Slaxx-VideoCompressor and shows up in
+the menu. Run without installing: ./slaxx-videocompressor
+FFmpeg is included, nothing else has to be installed.
+
+Needs: libwebkit2gtk-4.1-0 (usually there on Linux Mint 21/22 and Ubuntu
+22.04+). If it is missing, install.sh shows the apt command.
+
+Remove:  ~/IT-Dummkopfen/Slaxx-VideoCompressor/install.sh --remove

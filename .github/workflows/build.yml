@@ -1,0 +1,167 @@
+name: Build Slaxx-VideoCompressor
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*', 'V*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  # the slim FFmpeg is built once per system and then comes from the cache
+  ffmpeg:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux, os: ubuntu-22.04 }
+          - { target: windows, os: ubuntu-24.04 }
+          - { target: macos, os: macos-15, arch: arm64 }
+          - { target: macos, os: macos-15-intel, arch: x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: src-tauri/binaries
+          key: ffmpeg-${{ matrix.target }}-${{ matrix.arch }}-${{ hashFiles('ffmpeg/build.sh') }}
+      - name: Tools (Linux)
+        if: steps.cache.outputs.cache-hit != 'true' && runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq nasm meson ninja-build cmake autoconf automake libtool pkg-config g++-mingw-w64-x86-64 libva-dev libdrm-dev
+      - name: Tools (macOS)
+        if: steps.cache.outputs.cache-hit != 'true' && runner.os == 'macOS'
+        run: |
+          for t in nasm meson ninja cmake autoconf automake libtool pkgconf; do brew list $t >/dev/null 2>&1 || brew install -q $t; done
+      - name: Build FFmpeg
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: ffmpeg/build.sh ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-${{ matrix.target }}${{ matrix.arch }}
+          path: src-tauri/binaries
+          retention-days: 3
+
+  build:
+    needs: ffmpeg
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, name: macOS-AppleSilicon, ff: macosarm64, bundles: 'app,dmg' }
+          - { os: macos-15-intel, name: macOS-Intel, ff: macosx64, bundles: 'app,dmg' }
+          - { os: windows-latest, name: Windows, ff: windows, bundles: nsis }
+          - { os: ubuntu-22.04, name: Linux, ff: linux, bundles: 'appimage,deb' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-${{ matrix.ff }}
+          path: src-tauri/binaries
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev libssl-dev patchelf file xvfb
+      - run: npm ci
+      - name: Type check, texts, real conversions
+        shell: bash
+        run: |
+          [ "$RUNNER_OS" = Windows ] || chmod +x src-tauri/binaries/*
+          ls -la src-tauri/binaries
+          npm run check
+          npm test
+          npm run web:build
+          cargo test --release --manifest-path src-tauri/Cargo.toml -- --nocapture --test-threads=2
+      - name: Build
+        run: npx tauri build --bundles ${{ matrix.bundles }}
+
+      - name: Collect files
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          N=Slaxx-VideoCompressor
+          R=src-tauri/target/release
+          B=$R/bundle
+          mkdir -p out pkg/$N
+          if [ "$RUNNER_OS" = macOS ]; then
+            cp $B/dmg/*.dmg "out/$N-$VERSION-${{ matrix.name }}.dmg"
+            cp -R "$B/macos/$N.app" pkg/
+            codesign --verify --deep --strict "pkg/$N.app"
+            echo "APP=$PWD/pkg/$N.app/Contents/MacOS/slaxx-videocompressor" >> "$GITHUB_ENV"
+          elif [ "$RUNNER_OS" = Windows ]; then
+            cp $B/nsis/*.exe "out/$N-$VERSION-Windows-Setup.exe"
+            cp $R/slaxx-videocompressor.exe pkg/$N/$N.exe
+            for t in ffmpeg ffprobe; do cp src-tauri/binaries/slaxxvc-$t-*.exe pkg/$N/slaxxvc-$t.exe; done
+            cp LICENSE THIRD-PARTY.md pkg/$N/
+            (cd pkg && 7z a -bso0 "../out/$N-$VERSION-Windows-Portable.zip" $N)
+            echo "APP=$(cygpath -w "$PWD/pkg/$N/$N.exe")" >> "$GITHUB_ENV"
+          else
+            cp $B/appimage/*.AppImage "out/$N-$VERSION-Linux-x86_64.AppImage"; chmod +x out/*.AppImage
+            cp $B/deb/*.deb "out/$N-$VERSION-Linux-amd64.deb"
+            P=pkg/$N
+            cp $R/slaxx-videocompressor $P/
+            for t in ffmpeg ffprobe; do cp src-tauri/binaries/slaxxvc-$t-* $P/slaxxvc-$t; done
+            cp src-tauri/icons/128x128@2x.png $P/slaxx-videocompressor.png
+            cp linux/install.sh linux/LIESMICH.txt LICENSE THIRD-PARTY.md $P/
+            chmod +x $P/slaxx* $P/install.sh; chmod -x $P/*.png
+            tar -C pkg -czf "out/$N-$VERSION-Linux-x86_64.tar.gz" $N
+            # test exactly what a user gets
+            HOME=$PWD/home LANG=de_DE.UTF-8 $P/install.sh
+            echo "APP=$PWD/home/IT-Dummkopfen/$N/slaxx-videocompressor" >> "$GITHUB_ENV"
+          fi
+          ls -la out
+
+      - name: Start the finished app
+        shell: bash
+        run: |
+          export SLAXX_SMOKE="$PWD/smoke.json"
+          if [ "$RUNNER_OS" = Linux ]; then timeout 120 xvfb-run -a "$APP" || true
+          elif [ "$RUNNER_OS" = macOS ]; then perl -e 'alarm 120; exec @ARGV' "$APP" || true
+          else export SLAXX_SMOKE="$(cygpath -w "$SLAXX_SMOKE")"; timeout 120 "$APP" || true; fi
+          cat smoke.json
+          node -e "process.exit(require('./smoke.json').ok ? 0 : 1)"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Slaxx-VideoCompressor-${{ matrix.name }}
+          path: out/*
+          retention-days: 14
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Slaxx-VideoCompressor-*
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          name: Slaxx-VideoCompressor ${{ github.ref_name }}
+          body: |
+            Slaxx-VideoCompressor ${{ github.ref_name }} – Done by IT-DUMMKOPFEN
+
+            **macOS:** DMG für Apple Silicon oder Intel öffnen und die App in „Programme“ ziehen. Weil sie nicht notarisiert ist, einmalig im Terminal: `xattr -cr /Applications/Slaxx-VideoCompressor.app`
+            **Windows 10/11:** Setup.exe, oder Portable.zip entpacken und starten.
+            **Linux:** `.tar.gz` entpacken und `./install.sh` ausführen (nach `~/IT-Dummkopfen/Slaxx-VideoCompressor`). Alternativ AppImage oder .deb.
+
+            ---
+            **macOS:** open the DMG for Apple Silicon or Intel and drag the app to “Applications”. Not notarized – run once: `xattr -cr /Applications/Slaxx-VideoCompressor.app`
+            **Windows 10/11:** Setup.exe, or unpack Portable.zip and start it.
+            **Linux:** unpack the `.tar.gz` and run `./install.sh` (installs to `~/IT-Dummkopfen/Slaxx-VideoCompressor`). Or use the AppImage or .deb.
