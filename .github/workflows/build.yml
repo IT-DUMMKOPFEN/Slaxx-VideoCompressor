@@ -37,10 +37,24 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq nasm meson ninja-build cmake autoconf automake libtool pkg-config g++-mingw-w64-x86-64 libva-dev libdrm-dev
+      - if: steps.cache.outputs.cache-hit != 'true' && runner.os == 'macOS'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      # Homebrew has no ready-made packages for Intel Macs any more and would compile Python
+      # just for meson – so meson and ninja come from pip, brew only fills the gaps
       - name: Tools (macOS)
         if: steps.cache.outputs.cache-hit != 'true' && runner.os == 'macOS'
+        timeout-minutes: 25
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
         run: |
-          for t in nasm meson ninja cmake autoconf automake libtool pkgconf; do brew list $t >/dev/null 2>&1 || brew install -q $t; done
+          pip install -q meson ninja
+          for t in cmake:cmake nasm:nasm autoconf:autoconf automake:automake glibtoolize:libtool pkg-config:pkgconf; do
+            command -v ${t%%:*} >/dev/null || { echo "installing ${t#*:}"; time brew install -q ${t#*:}; }
+          done
       - name: Build FFmpeg
         if: steps.cache.outputs.cache-hit != 'true'
         run: ffmpeg/build.sh ${{ matrix.target }}
