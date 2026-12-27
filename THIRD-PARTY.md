@@ -12,7 +12,7 @@ FFmpeg and the libraries are unmodified.
 |---|---|---|
 | FFmpeg 8.1.4 (built with `--enable-gpl --enable-version3`) | GPL-3.0-or-later | https://github.com/FFmpeg/FFmpeg |
 | x264 | GPL-2.0-or-later | https://github.com/mirror/x264 |
-| x265 4.1 | GPL-2.0-or-later | https://github.com/Multicorewareinc/x265 |
+| x265 4.3 | GPL-2.0-or-later | https://github.com/Multicorewareinc/x265 |
 | libvpx 1.17.0 | BSD-3-Clause | https://github.com/webmproject/libvpx |
 | Opus 1.6.1 | BSD-3-Clause | https://github.com/xiph/opus |
 | zimg 3.0.6 | WTFPL | https://github.com/sekrit-twc/zimg |

@@ -72,6 +72,20 @@ fn never_enlarges_and_portrait() {
 }
 
 #[test]
+fn rotated_phone_video() {
+    let d = dir();
+    let src = make(&d.0, "land.mp4", "1280x720", 1.0, &[]);
+    let rot = d.0.join("rotated.mov").to_string_lossy().into_owned();
+    ff::output("ffmpeg", &["-v", "error", "-display_rotation", "90", "-i", &src, "-c", "copy", &rot].map(String::from)).unwrap();
+    let i = probe(&rot).unwrap();
+    assert_eq!((i.width, i.height), (720, 1280));
+    let i = probe(&go(&item(&rot), &Settings { resolution: 480, ..settings() }).output).unwrap();
+    assert_eq!((i.width, i.height), (480, 854));
+    let i = probe(&go(&item(&rot), &Settings { crop: "1:1".into(), ..settings() }).output).unwrap();
+    assert_eq!((i.width, i.height), (720, 720));
+}
+
+#[test]
 fn every_format() {
     let d = dir();
     let src = make(&d.0, "a.mkv", "1280x720", 1.0, &[]);

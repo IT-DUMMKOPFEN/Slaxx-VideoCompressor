@@ -26,6 +26,12 @@ async fn probe_video(path: String) -> Result<probe::VideoInfo, String> {
     blocking(move || probe::probe(&path)).await
 }
 
+/// Videos given on the command line ("open with", dropped onto the program icon).
+#[tauri::command]
+fn startup_files() -> Vec<String> {
+    std::env::args().skip(1).filter(|a| std::path::Path::new(a).is_file()).collect()
+}
+
 #[tauri::command]
 async fn hardware() -> Result<Vec<String>, String> {
     blocking(|| Ok(ff::hardware().iter().map(|(_, e)| e.clone()).collect())).await
@@ -96,7 +102,7 @@ pub fn start() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(AppState::default())
-        .invoke_handler(tauri::generate_handler![probe_video, hardware, plan, frame, preview, stop_preview, convert, cancel, ffmpeg_version, smoke_done])
+        .invoke_handler(tauri::generate_handler![startup_files, probe_video, hardware, plan, frame, preview, stop_preview, convert, cancel, ffmpeg_version, smoke_done])
         .build(tauri::generate_context!())
         .expect("error while starting Slaxx-VideoCompressor")
         .run(|app, event| {

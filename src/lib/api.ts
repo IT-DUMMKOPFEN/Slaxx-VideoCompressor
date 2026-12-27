@@ -40,6 +40,7 @@ export async function onDrop(over: (on: boolean) => void, drop: (paths: string[]
 
 export const api = {
   probe: (path: string) => (isTauri ? invoke<VideoInfo>('probe_video', { path }) : demo.probe(path)),
+  startupFiles: () => (isTauri ? invoke<string[]>('startup_files') : Promise.resolve([])),
   hardware: () => (isTauri ? invoke<string[]>('hardware') : Promise.resolve(['h264_videotoolbox', 'hevc_videotoolbox'])),
   plan: (info: VideoInfo, item: Item, settings: Settings) => (isTauri ? invoke<Plan>('plan', { info, item, settings }) : demo.plan(info, item, settings)),
   frame: (path: string, time: number, height: number) => (isTauri ? invoke<string>('frame', { path, time, height }) : demo.frame(path, time)),

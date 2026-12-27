@@ -112,7 +112,7 @@ fn reference_kbps(w: u32, h: u32, fps: f64) -> f64 {
     if fps > 40.0 { kbps * 1.5 } else { kbps }
 }
 
-const TONEMAP: &str = "zscale=tin={T}:pin=bt2020:min=bt2020nc:rin=tv:t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,\
+const TONEMAP: &str = "setparams=color_trc={T}:color_primaries=bt2020:colorspace=bt2020nc:range=tv,zscale=tin={T}:pin=bt2020:min=bt2020nc:rin=tv:t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,\
 tonemap=mobius:desat=0,zscale=t=bt709:m=bt709:r=tv";
 
 /// Window of the picture that is kept, as fractions x, y, w, h.

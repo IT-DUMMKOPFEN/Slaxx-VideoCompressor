@@ -119,6 +119,7 @@
       if (p > 0.02 && sec > 2) e.left = (sec / p) * (1 - p);
     });
     onDrop((on) => (over = on && !running), (p) => { if (!running) add(p); });
+    api.startupFiles().then(add).catch(() => {});
     api.hardware().then((h) => (hw = h)).catch(() => (hw = []));
     api.smokeDone(true, navigator.userAgent).catch(() => {});
   });
@@ -296,6 +297,9 @@
   .seg button:disabled { cursor: default; } .seg button:disabled:not(.on), .off { opacity: .6; }
   .note { margin: 6px 0 0; font-size: 12.5px; color: var(--text3); }
   .note.in { margin: -4px 0 0 24px; }
+  select { appearance: none; -webkit-appearance: none; padding-right: 30px !important; cursor: pointer;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%237f96bd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E") right 11px center no-repeat var(--input) !important; }
+  select:disabled { opacity: .55; cursor: default; }
   select, .num { background: var(--input); border: 1px solid var(--line2); border-radius: 8px; padding: 7px 9px; width: 100%; }
   .num { width: 84px; padding: 4px 8px; text-align: right; user-select: text; -webkit-user-select: text; }
   .chk { display: flex; gap: 9px; align-items: center; font-size: 13.5px; cursor: pointer; }

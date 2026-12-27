@@ -22,7 +22,7 @@ JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
 # ── pinned versions ──────────────────────────────────────────────────────────
 FFMPEG="https://github.com/FFmpeg/FFmpeg n8.1.4"
 X264="https://github.com/mirror/x264 31e19f92f00c7003fa115047ce50978bc98c3a0d"
-X265="https://github.com/Multicorewareinc/x265 4.1"
+X265="https://github.com/Multicorewareinc/x265 4.3"
 VPX="https://github.com/webmproject/libvpx v1.17.0"
 OPUS="https://github.com/xiph/opus v1.6.1"
 ZIMG="https://github.com/sekrit-twc/zimg release-3.0.6"
