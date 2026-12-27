@@ -6,7 +6,7 @@
   const VERSION = __APP_VERSION__;
   const REPO = 'https://github.com/IT-DUMMKOPFEN/Slaxx-VideoCompressor';
   const THIRD = [
-    ['FFmpeg 8.1', 'GPL-3.0', 'https://ffmpeg.org'],
+    ['FFmpeg 8.1.4', 'GPL-3.0', 'https://ffmpeg.org'],
     ['x264 (H.264)', 'GPL-2.0+', 'https://www.videolan.org/developers/x264.html'],
     ['x265 (H.265)', 'GPL-2.0+', 'https://www.x265.org'],
     ['libvpx (VP9)', 'BSD', 'https://www.webmproject.org'],
@@ -17,15 +17,13 @@
     ['Tauri 2', 'MIT / Apache-2.0', 'https://tauri.app'],
     ['Svelte 5', 'MIT', 'https://svelte.dev'],
   ];
-  let ff = $state('');
-  api.ffmpegVersion().then((v) => (ff = v)).catch(() => {});
 </script>
 
 <Modal title={t('info.title')} {onclose}>
   <div class="info">
     <img src="/logo-256.png" alt="Slaxx-VideoCompressor" />
     <h3>Slaxx-VideoCompressor</h3>
-    <p class="ver">{t('info.version')} {VERSION} · {t('info.license')} GPL-3.0-or-later{ff ? ` · FFmpeg ${ff}` : ''}</p>
+    <p class="ver">{t('info.version')} {VERSION} · {t('info.license')} GPL-3.0-or-later</p>
     <p>{t('info.desc')}</p>
     <p class="done">{t('info.done')}</p>
     <button class="link" onclick={() => api.openUrl(REPO)}>github.com/IT-DUMMKOPFEN/Slaxx-VideoCompressor</button>
